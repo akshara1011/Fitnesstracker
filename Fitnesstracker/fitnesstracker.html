@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Weekly Fitness Summary — Tracker</title>
+    <!-- Tailwind CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        /* Small custom styles for nicer card shadows and scrollbars */
+        
+        .card-shadow {
+            box-shadow: 0 8px 24px rgba(16, 24, 40, 0.06);
+        }
+        
+        .thin-scroll::-webkit-scrollbar {
+            height: 8px;
+        }
+        
+        .thin-scroll::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.15);
+            border-radius: 999px;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen bg-slate-50 text-slate-800">
+    <div class="max-w-6xl mx-auto p-6">
+        <header class="flex items-center justify-between mb-6">
+            <div>
+                <h1 class="text-2xl font-extrabold">Weekly Fitness Summary</h1>
+                <p class="text-sm text-slate-500">Overview of your weekly activity and goals</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <button id="prevWeek" class="px-3 py-2 rounded-md bg-white card-shadow hover:opacity-95">◀ Prev</button>
+                <div class="text-sm text-center">
+                    <div id="weekLabel" class="font-medium">Aug 25 — Aug 31</div>
+                    <div class="text-xs text-slate-500">Week</div>
+                </div>
+                <button id="nextWeek" class="px-3 py-2 rounded-md bg-white card-shadow hover:opacity-95">Next ▶</button>
+            </div>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Left column: summary cards -->
+            <section class="lg:col-span-1 space-y-4">
+                <div class="bg-white rounded-2xl p-4 card-shadow">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-sm text-slate-500">Weekly Goal Progress</h2>
+                            <p class="text-lg font-semibold">Steps & Activity</p>
+                        </div>
+                        <div class="w-28 h-28 flex items-center justify-center">
+                            <canvas id="goalRing" width="120" height="120"></canvas>
+                        </div>
+                    </div>
+                    <div class="mt-3 grid grid-cols-3 gap-2 text-center">
+                        <div>
+                            <div class="text-xs text-slate-400">Steps</div>
+                            <div id="stepsTotal" class="font-medium">45,320</div>
+                        </div>
+                        <div>
+                            <div class="text-xs text-slate-400">Calories</div>
+                            <div id="calTotal" class="font-medium">3,420 kcal</div>
+                        </div>
+                        <div>
+                            <div class="text-xs text-slate-400">Active</div>
+                            <div id="activeTotal" class="font-medium">310 min</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 card-shadow">
+                    <h3 class="text-sm text-slate-500 mb-2">Key Insights</h3>
+                    <ul class="text-sm space-y-2 text-slate-600">
+                        <li>• Best day: <span id="bestDay" class="font-medium">Tue</span> (11,200 steps)</li>
+                        <li>• Avg daily steps: <span id="avgSteps" class="font-medium">6,474</span></li>
+                        <li>• Goal completion: <span id="goalPct" class="font-medium">76%</span></li>
+                    </ul>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 card-shadow">
+                    <h3 class="text-sm text-slate-500 mb-3">Quick Goals</h3>
+                    <div class="space-y-3">
+                        <label class="block text-xs text-slate-500">Daily Steps Goal</label>
+                        <input id="stepsGoal" type="range" min="2000" max="20000" value="10000" class="w-full" />
+                        <div class="flex items-center justify-between text-xs text-slate-500">
+                            <span>2k</span>
+                            <span>20k</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Middle column: main chart -->
+            <section class="lg:col-span-2 space-y-4">
+                <div class="bg-white rounded-2xl p-5 card-shadow">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <h3 class="text-sm text-slate-500">Activity This Week</h3>
+                            <p class="text-lg font-semibold">Steps by day</p>
+                        </div>
+                        <div class="text-sm text-slate-500">Hover bars for details • Tap to toggle datasets</div>
+                    </div>
+
+                    <div class="mt-4">
+                        <canvas id="weeklyBar" height="120"></canvas>
+                    </div>
+
+                    <div class="mt-4 grid grid-cols-3 gap-3 text-sm text-center">
+                        <div class="bg-slate-50 rounded-lg p-3">
+                            <div class="text-xs text-slate-400">Distance</div>
+                            <div id="distance" class="font-medium">28.4 km</div>
+                        </div>
+                        <div class="bg-slate-50 rounded-lg p-3">
+                            <div class="text-xs text-slate-400">Avg Pace</div>
+                            <div id="pace" class="font-medium">7'05" / km</div>
+                        </div>
+                        <div class="bg-slate-50 rounded-lg p-3">
+                            <div class="text-xs text-slate-400">Workouts</div>
+                            <div id="workouts" class="font-medium">4</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white rounded-2xl p-4 card-shadow">
+                        <h4 class="text-sm text-slate-500">Calories Burned</h4>
+                        <div class="mt-3">
+                            <canvas id="calSpark" height="80"></canvas>
+                        </div>
+                        <div class="mt-3 text-xs text-slate-500">Estimated active + resting calories for the week</div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-4 card-shadow">
+                        <h4 class="text-sm text-slate-500">Sleep</h4>
+                        <div class="mt-3 flex items-center gap-4">
+                            <div>
+                                <div class="text-xs text-slate-400">Avg / night</div>
+                                <div id="sleepAvg" class="text-lg font-medium">7h 12m</div>
+                                <div class="text-xs text-slate-500">Consistency: <span id="sleepConsistency">82%</span></div>
+                            </div>
+                            <div class="flex-1">
+                                <div class="h-12 bg-slate-100 rounded-md flex items-center px-3 text-sm text-slate-500">Sleep chart placeholder</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+
+        <footer class="mt-6 text-center text-xs text-slate-400">Made with ❤ • Customize this template for your app</footer>
+    </div>
+
+    <!-- Script: Demo data + charts + interactions -->
+    <script>
+        // --- Sample weekly datasets (you can replace this with live data) ---
+        const weeks = [{
+            label: 'jul 25 — jul 31',
+            steps: [5200, 11200, 7400, 6100, 8800, 9200, 5430],
+            cal: [320, 520, 400, 360, 450, 480, 310],
+            active: [30, 75, 45, 40, 55, 60, 25]
+        }, {
+            label: 'aug 1 — aug 7',
+            steps: [6400, 8600, 7200, 9800, 11000, 10200, 5300],
+            cal: [380, 450, 390, 470, 560, 520, 300],
+            active: [35, 60, 42, 62, 80, 72, 28]
+        }, {
+            label: 'aug 8 — aug 14',
+            steps: [3000, 4200, 5600, 6800, 7400, 8100, 4000],
+            cal: [220, 280, 320, 360, 380, 410, 200],
+            active: [15, 20, 30, 40, 45, 48, 18]
+        }];
+
+        let weekIndex = 0;
+
+        // Utility: format numbers with commas
+        function fmt(n) {
+            return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        }
+
+        // Initialize charts
+        const ctxBar = document.getElementById('weeklyBar').getContext('2d');
+        const ctxRing = document.getElementById('goalRing').getContext('2d');
+        const ctxSpark = document.getElementById('calSpark').getContext('2d');
+
+        // Create bar chart (steps per day)
+        const barChart = new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [{
+                    label: 'Steps',
+                    data: weeks[weekIndex].steps,
+                    borderRadius: 6,
+                    barThickness: 22,
+                    backgroundColor: (ctx) => {
+                        const i = ctx.dataIndex;
+                        return i === Math.max(...weeks[weekIndex].steps.map((v, idx) => ({
+                            v,
+                            idx
+                        })).map(o => o.v)) ? 'rgba(59,130,246,0.95)' : 'rgba(99,102,241,0.85)';
+                    }
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            color: '#475569'
+                        }
+                    },
+                    y: {
+                        grid: {
+                            color: 'rgba(15,23,42,0.04)'
+                        },
+                        ticks: {
+                            beginAtZero: true,
+                            color: '#475569'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Donut ring for overall goal progress
+        const ringChart = new Chart(ctxRing, {
+            type: 'doughnut',
+            data: {
+                labels: ['Completed', 'Remaining'],
+                datasets: [{
+                    data: [76, 24],
+                    cutout: '75%',
+                    circumference: 360
+                }]
+            },
+            options: {
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        enabled: false
+                    }
+                }
+            }
+        });
+
+        // Sparkline (calories)
+        const sparkChart = new Chart(ctxSpark, {
+            type: 'line',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [{
+                    data: weeks[weekIndex].cal,
+                    tension: 0.35,
+                    pointRadius: 0,
+                    fill: true
+                }]
+            },
+            options: {
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    x: {
+                        display: false
+                    },
+                    y: {
+                        display: false
+                    }
+                },
+                elements: {
+                    line: {
+                        borderWidth: 2
+                    }
+                }
+            }
+        });
+
+        // Update UI with a given week index
+        function refreshUI(idx) {
+            const w = weeks[idx];
+            document.getElementById('weekLabel').textContent = w.label;
+
+            // totals
+            const stepsTotal = w.steps.reduce((a, b) => a + b, 0);
+            const calTotal = w.cal.reduce((a, b) => a + b, 0);
+            const activeTotal = w.active.reduce((a, b) => a + b, 0);
+            document.getElementById('stepsTotal').textContent = fmt(stepsTotal);
+            document.getElementById('calTotal').textContent = fmt(calTotal) + ' kcal';
+            document.getElementById('activeTotal').textContent = activeTotal + ' min';
+
+            // insights
+            const bestIndex = w.steps.indexOf(Math.max(...w.steps));
+            const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+            document.getElementById('bestDay').textContent = days[bestIndex] + ' (' + fmt(w.steps[bestIndex]) + ')';
+            document.getElementById('avgSteps').textContent = Math.round(stepsTotal / 7).toLocaleString();
+
+            // goal percentage: using daily goal value
+            const dailyGoal = parseInt(document.getElementById('stepsGoal').value, 10);
+            const possible = dailyGoal * 7;
+            const pct = Math.round((stepsTotal / possible) * 100);
+            document.getElementById('goalPct').textContent = pct + '%';
+            ringChart.data.datasets[0].data = [Math.max(0, pct), Math.max(0, 100 - pct)];
+            ringChart.update();
+
+            // update bar chart colors + data
+            barChart.data.datasets[0].data = w.steps;
+            barChart.update();
+
+            // sparkline
+            sparkChart.data.datasets[0].data = w.cal;
+            sparkChart.update();
+
+            // extra values
+            document.getElementById('distance').textContent = ((stepsTotal / 1300)).toFixed(1) + ' km';
+            document.getElementById('pace').textContent = "~7'00\" / km";
+            document.getElementById('workouts').textContent = Math.max(0, Math.round(activeTotal / 60));
+            document.getElementById('sleepAvg').textContent = '7h ' + (12 + Math.round((Math.random() * 20 - 10))).toString().padStart(2, '0') + 'm';
+            document.getElementById('sleepConsistency').textContent = (70 + Math.round(Math.random() * 30)) + '%';
+
+            // update nav button states
+            document.getElementById('prevWeek').disabled = idx <= 0;
+            document.getElementById('nextWeek').disabled = idx >= weeks.length - 1;
+        }
+
+        // Wire up week nav
+        document.getElementById('prevWeek').addEventListener('click', () => {
+            if (weekIndex > 0) {
+                weekIndex--;
+                refreshUI(weekIndex);
+            }
+        });
+        document.getElementById('nextWeek').addEventListener('click', () => {
+            if (weekIndex < weeks.length - 1) {
+                weekIndex++;
+                refreshUI(weekIndex);
+            }
+        });
+
+        // Goal slider updates ring immediately
+        document.getElementById('stepsGoal').addEventListener('input', () => {
+            refreshUI(weekIndex);
+        });
+
+        // initial render
+        refreshUI(weekIndex);
+
+        // Accessibility: keyboard navigation for prev/next
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') document.getElementById('prevWeek').click();
+            if (e.key === 'ArrowRight') document.getElementById('nextWeek').click();
+        });
+    </script>
+</body>
+
+</html>
